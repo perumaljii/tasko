@@ -4,5 +4,8 @@ from app.models.role import Role
 from app.models.workspace import Workspace, WorkspaceMember
 from app.models.project import Project
 from app.models.project_member import ProjectMember
+from app.models.ticket_status import TicketStatus
+from app.models.ticket import Ticket
+from app.models.comment import Comment
 
-__all__ = ["User", "RevokedToken", "Role", "Workspace", "WorkspaceMember", "Project", "ProjectMember"]
+__all__ = ["User", "RevokedToken", "Role", "Workspace", "WorkspaceMember", "Project", "ProjectMember", "TicketStatus", "Ticket", "Comment"]
