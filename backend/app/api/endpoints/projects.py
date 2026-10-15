@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -13,7 +13,7 @@ from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
 from app.models.project_member import ProjectMember
 from app.schemas.project import ProjectCreate, ProjectResponse
-from app.schemas.project_member import ProjectMemberCreate, ProjectMemberResponse
+from app.schemas.project_member import ProjectMemberCreate, ProjectMemberResponse, ProjectMemberListResponse
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -185,3 +185,110 @@ def add_project_member(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to add project member.",
         ) from exc
+
+
+
+
+@router.get(
+    "/{workspace_id}/list",
+    response_model=list[ProjectResponse],
+)
+def get_projects(
+    workspace_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Check whether the workspace exists
+    workspace = db.get(Workspace, workspace_id)
+
+    if workspace is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Workspace not found.",
+        )
+
+    # 2. Check whether the current user belongs to the workspace
+    membership = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+    )
+
+    if membership is None:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of this workspace.",
+        )
+
+    # 3. Fetch projects belonging to the workspace
+    statement = (
+        select(Project)
+        .where(Project.workspace_id == workspace_id)
+        .order_by(Project.created_at.desc())
+    )
+
+    projects = db.scalars(statement).all()
+
+    return projects
+
+
+
+
+
+
+@router.get(
+    "/{project_id}/members/list",
+    response_model=list[ProjectMemberListResponse],
+)
+def get_project_members(
+    project_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Check whether the project exists
+    project = db.get(Project, project_id)
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found.",
+        )
+
+    # 2. Check whether the user belongs to the project's workspace
+    workspace_membership = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == project.workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+    )
+
+    if workspace_membership is None:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of this workspace.",
+        )
+
+    # 3. Fetch project members and their user details
+    statement = (
+        select(ProjectMember)
+        .options(joinedload(ProjectMember.user))
+        .where(ProjectMember.project_id == project_id)
+        .order_by(ProjectMember.added_at.asc())
+    )
+
+    memberships = db.scalars(statement).all()
+
+    # 4. Return the member details
+    return [
+        {
+            "id": membership.id,
+            "project_id": membership.project_id,
+            "user_id": membership.user_id,
+            "first_name": membership.user.first_name,
+            "last_name": membership.user.last_name,
+            "email": membership.user.email,
+            "added_at": membership.added_at,
+        }
+        for membership in memberships
+    ]

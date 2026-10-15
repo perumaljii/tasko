@@ -15,3 +15,15 @@ class ProjectMemberResponse(BaseModel):
     added_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+    
+    
+class ProjectMemberListResponse(BaseModel):
+    id: UUID
+    project_id: UUID
+    user_id: UUID
+    first_name: str
+    last_name: str
+    email: str
+    added_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

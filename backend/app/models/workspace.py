@@ -61,6 +61,7 @@ class WorkspaceMember(Base):
     __tablename__ = "workspace_members"
     
     role = relationship("Role")
+    user = relationship("User")
 
     __table_args__ = (
         UniqueConstraint(

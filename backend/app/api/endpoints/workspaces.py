@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 import uuid
 
 from app.core.database import get_db
@@ -10,7 +10,7 @@ from app.core.security import get_current_user
 from app.models.role import Role
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
-from app.schemas.workspace import WorkspaceCreate, WorkspaceResponse, WorkspaceMemberResponse, WorkspaceMemberCreate
+from app.schemas.workspace import WorkspaceCreate, WorkspaceResponse, WorkspaceMemberResponse, WorkspaceMemberCreate, WorkspaceMemberListResponse
 
 
 router = APIRouter(prefix="/workspace", tags=["Workspaces"])
@@ -183,4 +183,90 @@ def assign_workspace_member(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to assign workspace member.",
         )
+
+
+
+
+@router.get(
+    "/list",
+    response_model=list[WorkspaceResponse],
+)
+def list_workspaces(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    statement = (
+        select(Workspace)
+        .join(
+            WorkspaceMember,
+            WorkspaceMember.workspace_id == Workspace.id,
+        )
+        .where(
+            WorkspaceMember.user_id == current_user.id,
+        )
+        .order_by(Workspace.created_at.desc())
+    )
+
+    workspaces = db.scalars(statement).all()
+
+    return workspaces
+
+
+
+@router.get(
+    "/{workspace_id}/members/list",
+    response_model=list[WorkspaceMemberListResponse],
+)
+def list_workspace_members(
+    workspace_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    workspace = db.get(Workspace, workspace_id)
+
+    if workspace is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Workspace not found.",
+        )
+
+    current_membership = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+    )
+
+    if current_membership is None:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of this workspace.",
+        )
+
+    statement = (
+        select(WorkspaceMember)
+        .options(
+            joinedload(WorkspaceMember.role),
+            joinedload(WorkspaceMember.user),
+        )
+        .where(WorkspaceMember.workspace_id == workspace_id)
+        .order_by(WorkspaceMember.joined_at.asc())
+    )
+
+    memberships = db.scalars(statement).all()
+
+    return [
+        {
+            "id": membership.id,
+            "workspace_id": membership.workspace_id,
+            "user_id": membership.user_id,
+            "first_name": membership.user.first_name,
+            "last_name": membership.user.last_name,
+            "email": membership.user.email,
+            "role": membership.role.name,
+            "joined_at": membership.joined_at,
+        }
+        for membership in memberships
+    ]
+
 

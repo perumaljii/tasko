@@ -144,3 +144,78 @@ def update_comment(
             status_code=500,
             detail="Unable to update comment.",
         ) from exc
+
+
+
+
+@router.get(
+    "/tickets/{ticket_id}/comments/list",
+    response_model=list[CommentResponse],
+)
+def get_comments(
+    ticket_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Check ticket access
+    get_accessible_ticket(
+        ticket_id=ticket_id,
+        current_user=current_user,
+        db=db,
+    )
+
+    # 2. Fetch comments for the ticket
+    statement = (
+        select(Comment)
+        .where(Comment.ticket_id == ticket_id)
+        .order_by(Comment.created_at.asc())
+    )
+
+    comments = db.scalars(statement).all()
+
+    return comments
+
+
+
+
+@router.delete(
+    "/comments/{comment_id}",
+    status_code=status.HTTP_200_OK,
+)
+def delete_comment(
+    comment_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Find the comment
+    comment = db.get(Comment, comment_id)
+
+    if comment is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Comment not found.",
+        )
+
+    # 2. Check access to the ticket's workspace
+    get_accessible_ticket(
+        ticket_id=comment.ticket_id,
+        current_user=current_user,
+        db=db,
+    )
+
+    # 3. Only the comment author can delete it
+    if comment.author_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only delete your own comments.",
+        )
+
+    # 4. Delete the comment
+    db.delete(comment)
+    db.commit()
+
+    return {
+        "status_code": status.HTTP_200_OK,
+        "message": "Comment deleted successfully.",
+    }
+

@@ -16,11 +16,11 @@ from app.models.user import User
 from app.models.workspace import WorkspaceMember
 from app.schemas.ticket import TicketCreate, TicketResponse, TicketUpdate
 
-router = APIRouter(prefix="/tickets", tags=["Tickets"])
+router = APIRouter(tags=["Tickets"])
 
 
 @router.post(
-    "/create",
+    "/tickets/create",
     response_model=TicketResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -126,7 +126,7 @@ def create_ticket(
 
 
 
-@router.patch("/{ticket_id}/update", response_model=TicketResponse)
+@router.patch("/tickets/{ticket_id}/update", response_model=TicketResponse)
 def update_ticket(
     ticket_id: UUID,
     payload: TicketUpdate,
@@ -236,3 +236,50 @@ def update_ticket(
             status_code=500,
             detail="Unable to update ticket.",
         ) from exc
+
+
+
+
+
+@router.get(
+    "/projects/{project_id}/tickets/list",
+    response_model=list[TicketResponse],
+)
+def get_tickets(
+    project_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Check whether the project exists
+    project = db.get(Project, project_id)
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found.",
+        )
+
+    # 2. Check whether the user belongs to the project's workspace
+    membership = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == project.workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+    )
+
+    if membership is None:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not a member of this workspace.",
+        )
+
+    # 3. Fetch tickets belonging to the project
+    statement = (
+        select(Ticket)
+        .where(Ticket.project_id == project_id)
+        .order_by(Ticket.created_at.desc())
+    )
+
+    tickets = db.scalars(statement).all()
+
+    return tickets

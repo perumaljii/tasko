@@ -31,3 +31,16 @@ class WorkspaceMemberResponse(BaseModel):
     joined_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class WorkspaceMemberListResponse(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    user_id: UUID
+    first_name: str
+    last_name: str
+    email: str
+    role: str
+    joined_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
