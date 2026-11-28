@@ -99,3 +99,47 @@ def create_ticket_status(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to create ticket status.",
         ) from exc
+
+
+
+
+@router.get(
+    "/{workspace_id}/statuses",
+    response_model=list[TicketStatusResponse],
+)
+def list_ticket_statuses(
+    workspace_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # 1. Check whether the workspace exists.
+    workspace = db.get(Workspace, workspace_id)
+
+    if workspace is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workspace not found.",
+        )
+
+    # 2. Check whether the current user belongs to the workspace.
+    membership = db.scalar(
+        select(WorkspaceMember).where(
+            WorkspaceMember.workspace_id == workspace_id,
+            WorkspaceMember.user_id == current_user.id,
+        )
+    )
+
+    if membership is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this workspace.",
+        )
+
+    # 3. Fetch the workspace's statuses in board order.
+    statement = (
+        select(TicketStatus)
+        .where(TicketStatus.workspace_id == workspace_id)
+        .order_by(TicketStatus.position.asc(), TicketStatus.name.asc())
+    )
+
+    return db.scalars(statement).all()

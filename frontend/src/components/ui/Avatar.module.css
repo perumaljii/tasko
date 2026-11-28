@@ -1,0 +1,44 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  user-select: none;
+}
+
+.square {
+  border-radius: var(--radius-md);
+}
+
+.xs {
+  width: 20px;
+  height: 20px;
+  font-size: 0.5625rem;
+}
+
+.sm {
+  width: 26px;
+  height: 26px;
+  font-size: 0.6875rem;
+}
+
+.md {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-xs);
+}
+
+.lg {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-md);
+}
+
+.empty {
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}

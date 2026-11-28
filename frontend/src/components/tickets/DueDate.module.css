@@ -1,0 +1,15 @@
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.overdue {
+  color: var(--tone-red-fg);
+  font-weight: var(--weight-medium);
+}
+
+.none {
+  color: var(--color-text-muted);
+}
