@@ -1,3 +1,4 @@
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -8,9 +9,14 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
-    # Comma-separated browser origins allowed to call the API,
-    # e.g. "http://localhost:5173,https://app.example.com".
+    # CORS
     CORS_ALLOWED_ORIGINS: str
+
+    # AWS S3
+    AWS_ACCESS_KEY_ID: str | None = None
+    AWS_SECRET_ACCESS_KEY: str | None = None
+    AWS_REGION: str
+    AWS_S3_BUCKET: str
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -21,14 +27,28 @@ class Settings(BaseSettings):
     @field_validator("CORS_ALLOWED_ORIGINS")
     @classmethod
     def validate_cors_origins(cls, value: str) -> str:
-        origins = [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in value.split(",")
+            if origin.strip()
+        ]
+
         if not origins:
-            raise ValueError("CORS_ALLOWED_ORIGINS must list at least one origin")
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS must list at least one origin"
+            )
+
         if "*" in origins:
-            raise ValueError("CORS_ALLOWED_ORIGINS must list explicit origins, not '*'")
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS must list explicit origins, not '*'"
+            )
+
         for origin in origins:
             if not origin.startswith(("http://", "https://")):
-                raise ValueError(f"CORS origin must start with http:// or https://, got {origin!r}")
+                raise ValueError(
+                    f"CORS origin must start with http:// or https://, got {origin!r}"
+                )
+
         return ",".join(origins)
 
     @property

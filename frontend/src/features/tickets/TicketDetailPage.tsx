@@ -19,6 +19,7 @@ import { paths } from '../../routes/paths'
 import type { Ticket } from '../../types/api'
 import { formatDateTime, formatRelativeTime, shortId } from '../../utils/format'
 import { useProject } from '../projects/projectContext'
+import { TicketAttachment } from './TicketAttachment'
 import { TicketComments } from './TicketComments'
 import styles from './TicketDetailPage.module.css'
 
@@ -113,6 +114,7 @@ export function TicketDetailPage() {
             ) : (
               <p className={styles.placeholder}>No description provided.</p>
             )}
+            <TicketAttachment key={ticket.id} ticketId={ticket.id} />
           </Card>
 
           <TicketComments ticketId={ticket.id} people={people} />

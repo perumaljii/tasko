@@ -26,6 +26,11 @@ export const endpoints = {
     create: '/tickets/create',
     update: (ticketId: string) => `/tickets/${ticketId}/update`,
   },
+  attachments: {
+    get: (ticketId: string) => `/tickets/${ticketId}/attachments`,
+    upload: (ticketId: string) => `/tickets/${ticketId}/attachments`,
+    remove: (ticketId: string) => `/tickets/${ticketId}/attachments`,
+  },
   comments: {
     list: (ticketId: string) => `/tickets/${ticketId}/comments/list`,
     create: (ticketId: string) => `/tickets/${ticketId}/comments/create`,

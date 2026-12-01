@@ -6,6 +6,7 @@ from app.api.endpoints.projects import router as project_router
 from app.api.endpoints.ticket_statuses import router as ticket_status_router
 from app.api.endpoints.tickets import router as ticket_router
 from app.api.endpoints.comments import router as comment_router
+from app.api.endpoints.ticket_attachments import router as ticket_attachment_router
 
 router = APIRouter()
 router.include_router(health_router)
@@ -15,3 +16,4 @@ router.include_router(project_router)
 router.include_router(ticket_status_router)
 router.include_router(ticket_router)
 router.include_router(comment_router)
+router.include_router(ticket_attachment_router)

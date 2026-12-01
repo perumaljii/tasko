@@ -176,6 +176,20 @@ export interface TicketStatusCreateRequest {
   position: number
 }
 
+// ---- Ticket attachments ----------------------------------------------------
+
+/** A ticket has at most one attachment: an image of the issue. */
+export interface TicketAttachment {
+  id: Uuid
+  ticket_id: Uuid
+  file_name: string
+  content_type: string
+  created_at: IsoDateTime
+  updated_at: IsoDateTime
+  /** Presigned S3 URL; expires after ~15 minutes, so refetch instead of storing it. */
+  url: string
+}
+
 // ---- Comments --------------------------------------------------------------
 
 export interface Comment {
